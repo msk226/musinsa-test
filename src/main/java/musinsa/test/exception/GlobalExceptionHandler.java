@@ -40,11 +40,24 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException e) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ErrorResponse.builder()
-                        .error("DUPLICATE_ENROLLMENT")
-                        .message("이미 수강신청한 강좌입니다.")
-                        .timestamp(LocalDateTime.now().toString())
-                        .build());
+        if (isDuplicateEnrollmentViolation(e)) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ErrorResponse.builder()
+                            .error("DUPLICATE_ENROLLMENT")
+                            .message("이미 수강신청한 강좌입니다.")
+                            .timestamp(LocalDateTime.now().toString())
+                            .build());
+        }
+
+        throw new RuntimeException(e);
+    }
+
+    private boolean isDuplicateEnrollmentViolation(DataIntegrityViolationException e) {
+        Throwable root = e;
+        while (root.getCause() != null) {
+            root = root.getCause();
+        }
+        String message = root.getMessage();
+        return message != null && message.contains("uk_enrollment_student_course");
     }
 }

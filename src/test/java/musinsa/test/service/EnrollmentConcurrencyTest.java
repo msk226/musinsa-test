@@ -188,9 +188,15 @@ class EnrollmentConcurrencyTest {
         executor.awaitTermination(30, TimeUnit.SECONDS);
 
         assertThat(successCount.get()).isEqualTo(1);
+        assertThat(failCount.get()).isEqualTo(threadCount - 1);
 
         Course result = courseRepository.findById(courseId).orElseThrow();
         assertThat(result.getEnrolled()).isEqualTo(1);
+
+        long enrollmentCount = enrollmentRepository.findAll().stream()
+                .filter(e -> e.getCourse().getId().equals(courseId))
+                .count();
+        assertThat(enrollmentCount).isEqualTo(1);
     }
 
     @Test
@@ -239,6 +245,53 @@ class EnrollmentConcurrencyTest {
 
         // Student 락에 의해 직렬화되므로, 시간 충돌로 1개만 성공
         assertThat(successCount.get()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("같은 학생이 시간 충돌 없는 강좌 2개를 동시에 신청 시 2개 모두 성공")
+    void concurrentEnrollment_sameStudent_noConflict() throws InterruptedException {
+        Course course1 = new Course("무충돌A", 3, 30, department, professor);
+        course1.addSchedule(DayOfWeek.MON, 1);
+        course1.addSchedule(DayOfWeek.MON, 2);
+        course1.addSchedule(DayOfWeek.MON, 3);
+        course1 = courseRepository.save(course1);
+
+        Course course2 = new Course("무충돌B", 3, 30, department, professor);
+        course2.addSchedule(DayOfWeek.TUE, 1);
+        course2.addSchedule(DayOfWeek.TUE, 2);
+        course2.addSchedule(DayOfWeek.TUE, 3);
+        course2 = courseRepository.save(course2);
+
+        Student student = studentRepository.save(new Student("동시학생", "CONCURRENT01", department));
+        final Long studentId = student.getId();
+        final Long courseId1 = course1.getId();
+        final Long courseId2 = course2.getId();
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicInteger successCount = new AtomicInteger(0);
+
+        executor.submit(() -> {
+            try {
+                latch.await();
+                enrollmentService.enroll(new EnrollmentRequest(studentId, courseId1));
+                successCount.incrementAndGet();
+            } catch (Exception ignored) {}
+        });
+        executor.submit(() -> {
+            try {
+                latch.await();
+                enrollmentService.enroll(new EnrollmentRequest(studentId, courseId2));
+                successCount.incrementAndGet();
+            } catch (Exception ignored) {}
+        });
+
+        latch.countDown();
+        executor.shutdown();
+        executor.awaitTermination(10, TimeUnit.SECONDS);
+
+        assertThat(successCount.get()).isEqualTo(2);
+        assertThat(enrollmentRepository.findByStudentId(studentId)).hasSize(2);
     }
 
     @Test

@@ -8,11 +8,11 @@ import musinsa.test.dto.response.ScheduleResponse;
 import musinsa.test.exception.BusinessException;
 import musinsa.test.exception.ErrorCode;
 import musinsa.test.repository.*;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -61,7 +61,11 @@ public class EnrollmentService {
         // 7. 수강 등록
         course.incrementEnrolled();
         Enrollment enrollment = new Enrollment(student, course);
-        enrollmentRepository.save(enrollment);
+        try {
+            enrollmentRepository.save(enrollment);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(ErrorCode.DUPLICATE_ENROLLMENT);
+        }
 
         return EnrollmentResponse.from(enrollment);
     }
@@ -94,21 +98,7 @@ public class EnrollmentService {
         List<ScheduleResponse.ScheduleItem> items = enrollments.stream()
                 .map(e -> {
                     Course course = e.getCourse();
-                    List<String> scheduleStrings = course.getSchedules().stream()
-                            .collect(Collectors.groupingBy(CourseSchedule::getDayOfWeek))
-                            .entrySet().stream()
-                            .map(entry -> {
-                                String day = entry.getKey().getKorean();
-                                List<CourseSchedule> slots = entry.getValue();
-                                slots.sort((a, b) -> Integer.compare(a.getPeriod(), b.getPeriod()));
-                                int startPeriod = slots.getFirst().getPeriod();
-                                int endPeriod = slots.getLast().getPeriod();
-                                int startHour = 8 + startPeriod;
-                                int endHour = 8 + endPeriod;
-                                return String.format("%s %02d:00-%02d:50", day, startHour, endHour);
-                            })
-                            .sorted()
-                            .toList();
+                    List<String> scheduleStrings = CourseSchedule.toScheduleStrings(course.getSchedules());
 
                     return ScheduleResponse.ScheduleItem.builder()
                             .enrollmentId(e.getId())

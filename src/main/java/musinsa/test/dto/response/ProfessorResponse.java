@@ -19,10 +19,6 @@ public class ProfessorResponse {
     @Schema(description = "학과명", example = "컴퓨터공학과")
     private String departmentName;
 
-    public static Professor from(Professor professor) {
-        return professor;
-    }
-
     public static ProfessorResponse fromEntity(Professor professor) {
         return ProfessorResponse.builder()
                 .id(professor.getId())

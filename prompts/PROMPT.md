@@ -372,3 +372,111 @@ Codex:
 API.md
 다음으로 확인할 게 있으면 알려줘.
 ```
+
+User: ```요구사항에 맞게 전체적으로 잘 구현 되어있는지, 동시성 문제는 적절히 대응 되어 있는지 코드 리뷰 진행 후 개선 내용 발견 시 알려줘.```
+
+Codex: 
+```aiignore
+• 아래는 요구사항 기준 코드 리뷰 결과야. 동시성 포함해 리스크 순서대로 정리했어. (테스트는 실행하지 않았어.)
+
+  치명적/높음
+
+  1. 수강신청 동시성은 학생 단위 락으로 직렬화되어 있어 18학점/시간표 충돌은 방지됨. 하지만 정원 체크와 enrolled 증가 사이에 중복 등록이 발생하면 유니크 제약은 막지만 enrolled는 증가할 수 있어 정원 수치가 실
+     제 등록 건수와 어긋날 수 있다.
+      - 원인: course.incrementEnrolled()가 Enrollment 저장 이전에 호출됨. 중복 등록이 DB에서 실패해도 enrolled는 증가한다.
+      - 개선: 등록 성공 후 enrolled 증가를 보장하거나, Enrollment 저장 실패 시 enrolled 롤백(트랜잭션 내부 예외 처리로 롤백되긴 하지만, 현재는 DataIntegrityViolationException을 잡아 409로 변환하며 트랜잭션
+        롤백 여부를 명시할 필요).
+      - 위치: src/main/java/musinsa/test/service/EnrollmentService.java
+  2. 중복 신청 경합 시 DataIntegrityViolationException → 409 매핑은 있으나 어떤 상황이든 “DUPLICATE_ENROLLMENT”로 처리됨. 다른 유니크/제약 위반이 생기면 오진 가능.
+      - 개선: 예외 메시지/제약명 검사 또는 명시적 중복 체크 + lock 범위 강화.
+      - 위치: src/main/java/musinsa/test/exception/GlobalExceptionHandler.java
+
+  중간
+
+  1. 시간표 충돌 검사 시 현재 학생 수강내역은 락 없이 조회되지만 학생 레코드에 PESSIMISTIC_WRITE 락을 잡으므로 같은 학생 동시 요청은 직렬화되어 실제 충돌은 막힘. 다만 DB 격리 수준이 READ_COMMITTED라면 다른
+     트랜잭션에서 이미 등록된 수강내역이 보장된다고 가정해야 하므로 학생 락이 없으면 위험하지만 현재는 학생 락이 있어 합리적.
+      - 문서와 구현은 일치하고, 동시성 요구사항을 만족하는 편.
+  2. CourseSchedule.getTimeString()이 startHour를 종료 시간으로도 그대로 사용하고 있어 "09:00-09:50"처럼 종료 시간이 잘못 계산됨(현재 startHour 그대로).
+      - 개선: 종료 시간은 startHour + 1 사용.
+      - 위치: src/main/java/musinsa/test/domain/CourseSchedule.java
+  3. CourseResponse/ScheduleResponse에서 시간표 문자열을 만드는 로직이 두 곳에 중복되어 있음. 향후 유지보수 시 불일치 위험.
+      - 개선: 공통 유틸/도메인 메서드로 추출.
+
+  낮음/정보
+
+  1. ProfessorResponse에 fromEntity 외 from이 존재하지만 사용되지 않음. 혼동 가능.
+      - 위치: src/main/java/musinsa/test/dto/response/ProfessorResponse.java
+
+  요구사항 충족도 요약
+
+  - 핵심 기능(API/데이터 생성/정원 초과 방지/시간표 충돌/18학점 제한): 대체로 충족
+
+• Providing code review summary (0s • esc to interrupt)
+
+ 
+›
+       ding code re
+
+  1. CourseSchedule.getTimeString() 종료 시간 버그 수정
+  2. 중복 신청 예외 처리 정확성 강화(제약명 검사 또는 명시적 예외 변환)
+  3. 시간표 문자열 생성 로직 공통화
+
+  원하면 바로 코드 수정까지 진행할게.
+```
+
+User: ```응, 바로 수정해줘.```
+Codex: 
+```aiignore 
+• 수정 완료했어. 동시성/정합성 측면에서 지적했던 부분을 코드에 반영했고, 중복 로직도 정리했어.
+
+  변경 내용
+
+  1. 중복 신청 경합 처리 강화
+     EnrollmentService에서 DataIntegrityViolationException을 잡아 DUPLICATE_ENROLLMENT로 변환하도록 했고, 유니크 제약에 이름을 부여했어.
+      - src/main/java/musinsa/test/service/EnrollmentService.java
+      - src/main/java/musinsa/test/domain/Enrollment.java
+  2. 무결성 위반 핸들러 정밀화
+     DataIntegrityViolationException이 중복 신청 제약일 때만 409로 응답하고, 그 외는 예외를 다시 던지도록 변경했어.
+      - src/main/java/musinsa/test/exception/GlobalExceptionHandler.java
+  3. 시간표 문자열 생성 로직 공통화
+     시간표 문자열 생성 로직을 CourseSchedule.toScheduleStrings로 통합하고 중복 코드를 제거했어.
+      - src/main/java/musinsa/test/domain/CourseSchedule.java
+      - src/main/java/musinsa/test/dto/response/CourseResponse.java
+      - src/main/java/musinsa/test/service/EnrollmentService.java
+  4. 사용되지 않는 메서드 정리
+     ProfessorResponse.from 제거.
+      - src/main/java/musinsa/test/dto/response/ProfessorResponse.java
+
+  테스트
+
+  - 실행하지 않았어.
+
+  원하면 다음을 바로 이어서 할 수 있어:
+
+  1. 예외 처리/응답을 API 문서에도 동기화
+  2. 동시성 테스트 케이스 추가(중복 신청/학생 동시 요청)
+```
+
+User: ``` 예외 처리/응답을 API 문서에도 동기화 해주고, 동시성 테스트 케이스 추가(중복 신청/학생 동시 요청) 해줘.```
+
+Codex: 
+```aiignore
+ 완료했어. API 문서 동기화와 동시성 테스트 추가를 모두 반영했어.
+
+  변경 내용
+
+  1. API 문서 동기화
+     처리되지 않은 500 오류가 공통 에러 포맷이 아닐 수 있음을 명시했어.
+      - docs/API.md
+  2. 동시성 테스트 보강
+      - 중복 신청 동시 요청 테스트에 실패/레코드 수 검증 추가
+      - 같은 학생이 서로 다른 강좌를 동시에 신청(충돌 없음) 시 2건 모두 성공 테스트 추가
+      - src/test/java/musinsa/test/service/EnrollmentConcurrencyTest.java
+
+  테스트
+
+  - 실행하지 않았어.
+
+  원하면 바로 테스트 실행까지 진행할게.
+
+```
