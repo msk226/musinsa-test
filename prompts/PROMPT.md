@@ -480,3 +480,92 @@ Codex:
   원하면 바로 테스트 실행까지 진행할게.
 
 ```
+
+User: ```요구사항에 맞게 잘 구현되어 있는지 다시 확인해줘. PROBLEM.md 과 docs/REQUIREMENTS.md 를 참고해서 검토 해줘.```
+
+Codex: 
+```aiignore
+• 다시 점검했어. PROBLEM.md와 docs/REQUIREMENTS.md 기준으로 요구사항 충족 여부 + 리스크를 정리했어.
+
+  요구사항 충족 요약
+
+  - 핵심 기능(학생/강좌/교수 목록, 수강신청, 취소, 시간표, 헬스체크): 구현됨
+  - 데이터 생성 조건(동적 생성, 현실적 데이터, 규모, 1분 내): 구현됨
+  - 동시성(정원 초과 방지, 동시 신청 1명만 성공): 비관적 락 전략으로 충족
+  - 시간표 충돌/18학점 제한: 구현됨
+  - API 문서/요구사항 문서: 존재 및 내용 정리됨
+
+  PROBLEM.md 기준 상세 점검
+
+  1. 필수 API
+
+  - GET /health → 구현됨
+    src/main/java/musinsa/test/controller/HealthController.java
+  - 학생 목록/강좌 목록/교수 목록 → 구현됨
+    src/main/java/musinsa/test/controller/StudentController.java
+    src/main/java/musinsa/test/controller/CourseController.java
+    src/main/java/musinsa/test/controller/ProfessorController.java
+  - 수강신청/수강취소/시간표 조회 → 구현됨
+    src/main/java/musinsa/test/controller/EnrollmentController.java
+    src/main/java/musinsa/test/service/EnrollmentService.java
+
+  2. 비즈니스 규칙
+
+  - 18학점 제한 → 구현됨
+    src/main/java/musinsa/test/service/EnrollmentService.java
+  - 시간표 충돌 금지 → 구현됨
+    src/main/java/musinsa/test/service/EnrollmentService.java
+    src/main/java/musinsa/test/domain/CourseSchedule.java
+  - 정원 초과 금지(동시 100명 → 1명 성공) → 구현됨
+    src/main/java/musinsa/test/service/EnrollmentService.java
+    src/main/java/musinsa/test/repository/CourseRepository.java
+    동시성 테스트: src/test/java/musinsa/test/service/EnrollmentConcurrencyTest.java
+
+  3. 동시성 제어 문서화
+
+  - docs/REQUIREMENTS.md에 PESSIMISTIC_LOCK + Student→Course 락 순서 반영됨
+
+  4. 데이터 생성
+
+  - 학과 10+, 강좌 500+, 학생 10,000+, 교수 100+ → 생성 로직 있음
+    src/main/java/musinsa/test/config/DataInitializer.java
+
+  docs/REQUIREMENTS.md 기준 일치 여부
+
+  - 학생 동시 요청 처리: Student→Course 락 순서 문서와 구현 일치
+    src/main/java/musinsa/test/service/EnrollmentService.java
+  - 페이징: 학생/강좌/교수 모두 페이징 구현됨
+    src/main/java/musinsa/test/controller/StudentController.java
+    src/main/java/musinsa/test/controller/CourseController.java
+    src/main/java/musinsa/test/controller/ProfessorController.java
+  - 취소 동시성: Enrollment 락 → Course 락 일치
+    src/main/java/musinsa/test/service/EnrollmentService.java
+
+  리스크/보완 포인트
+
+  1. 예외 처리 일관성
+     DataIntegrityViolationException은 중복 제약일 때만 409로 처리하고, 그 외는 런타임 예외로 던지도록 변경됨. 문서에는 “500은 기본 포맷이 아닐 수 있음”만 추가되어 있음.
+      - 문서 상 “DATA_INTEGRITY_VIOLATION” 같은 코드가 없음 → 현재 상태는 문서와 일치함.
+      - 그래도 운영 관점에서는 500 응답 스키마 일관성 부족 가능성 있음.
+  2. 스케줄 표기
+     다중 요일 스케줄은 “요일별 묶음 문자열”로 응답됨. 문서 예시는 이 형식을 반영하고 있음.
+     docs/API.md와 코드 일치.
+  3. 트랜잭션 롤백
+     중복 신청 경합 시 DataIntegrityViolationException을 BusinessException으로 변환하면서도 트랜잭션 롤백은 기본 동작. 지금 구조는 안전하지만, 향후 예외 처리 방식이 바뀌면 주의 필요.
+
+  결론
+  현재 구현은 PROBLEM.md의 핵심 요구사항과 docs/REQUIREMENTS.md의 결정사항을 대부분 충족합니다. 동시성도 학생/강좌 락 구조로 적절히 대응되고 있고, 테스트에서도 동시성 시나리오를 커버합니다.
+```
+
+User: ```문제에서 요구하는 핵심 요구사항들에 대해 더 자세히 설명하고 싶어. 코드 구현을 docs/REQUIREMENTS.md 에 반영해줘.```
+
+Codex:
+```
+• docs/REQUIREMENTS.md에 핵심 요구사항별 구현 상세를 추가했어. 코드에 반영된 동시성 전략, 정원/중복/학점/시간표 검증, 페이징, 데이터 생성 방식을 명확히 문서화했어.
+
+  수정 파일:
+
+  - docs/REQUIREMENTS.md
+
+  추가로 더 세부 구현(예: 예외 매핑 흐름, 트랜잭션 경계, 시간표 포맷 예시)을 넣고 싶으면 말해줘.
+```
