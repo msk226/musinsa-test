@@ -5,6 +5,8 @@ import musinsa.test.dto.response.CourseResponse;
 import musinsa.test.service.CourseService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -14,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import musinsa.test.dto.response.ErrorResponse;
 
 @RestController
 @RequestMapping("/api/courses")
@@ -26,7 +29,9 @@ public class CourseController {
     @GetMapping
     @Operation(summary = "강의 목록 조회", description = "강의 목록을 조회합니다. 학과 ID로 필터링할 수 있습니다.")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "성공")
+            @ApiResponse(responseCode = "200", description = "성공"),
+            @ApiResponse(responseCode = "400", description = "요청 오류",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     public ResponseEntity<Page<CourseResponse>> getCourses(
             @Parameter(description = "학과 ID", example = "10") @RequestParam(required = false) Long departmentId,
@@ -44,7 +49,8 @@ public class CourseController {
     @Operation(summary = "강의 단건 조회", description = "강의 ID로 강의 정보를 조회합니다.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "성공"),
-            @ApiResponse(responseCode = "404", description = "강의 없음")
+            @ApiResponse(responseCode = "404", description = "강의 없음",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     public ResponseEntity<CourseResponse> getCourse(
             @Parameter(description = "강의 ID", example = "100") @PathVariable Long id) {

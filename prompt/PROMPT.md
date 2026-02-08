@@ -17,3 +17,5 @@ fun healthCheck(): String {
 return "OK"
 } ```
 }
+
+> DTO에 @Schema로 필드 설명/예시 추가해주고, 공통 응답/에러 스키마 문서화도 함께 진행해줘.
