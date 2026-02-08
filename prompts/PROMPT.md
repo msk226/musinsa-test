@@ -569,3 +569,23 @@ Codex:
 
   추가로 더 세부 구현(예: 예외 매핑 흐름, 트랜잭션 경계, 시간표 포맷 예시)을 넣고 싶으면 말해줘.
 ```
+
+User: ``` 전체적으로 비즈니스 로직이 Tell, Don't Ask 원칙을 준수할 수 있도록 리팩토링 하고 싶어. 비즈니스 로직도 적절한 메서드 추출을 통해 가독성을 더 높이고 싶어.```
+
+Codex: 
+```aiignore
+• 모든 서비스 클래스에 대해 리팩토링 완료했어. 기존 로직은 유지하면서 의도를 드러내는 메서드 분리 + 응답 생성 책임 분리로 가독성을 높였어.
+
+  변경 파일
+
+  - src/main/java/musinsa/test/service/EnrollmentService.java (이전 리팩토링 포함)
+  - src/main/java/musinsa/test/service/StudentService.java
+  - src/main/java/musinsa/test/service/CourseService.java
+  - src/main/java/musinsa/test/service/ProfessorService.java
+
+  주요 변경 요약
+
+  - 조회/검증/응답 변환 로직을 별도 메서드로 분리
+  - 서비스가 흐름을 “Tell” 하도록 메서드 구성 정리
+  - 공통 응답 변환 메서드(toResponse) 도입
+```

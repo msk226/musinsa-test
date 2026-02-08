@@ -1,6 +1,7 @@
 package musinsa.test.service;
 
 import lombok.RequiredArgsConstructor;
+import musinsa.test.domain.Student;
 import musinsa.test.dto.response.StudentResponse;
 import musinsa.test.exception.BusinessException;
 import musinsa.test.exception.ErrorCode;
@@ -18,12 +19,19 @@ public class StudentService {
     private final StudentRepository studentRepository;
 
     public Page<StudentResponse> getStudents(Pageable pageable) {
-        return studentRepository.findAll(pageable).map(StudentResponse::from);
+        return studentRepository.findAll(pageable).map(this::toResponse);
     }
 
     public StudentResponse getStudent(Long id) {
+        return toResponse(loadStudent(id));
+    }
+
+    private Student loadStudent(Long id) {
         return studentRepository.findById(id)
-                .map(StudentResponse::from)
                 .orElseThrow(() -> new BusinessException(ErrorCode.STUDENT_NOT_FOUND));
+    }
+
+    private StudentResponse toResponse(Student student) {
+        return StudentResponse.from(student);
     }
 }

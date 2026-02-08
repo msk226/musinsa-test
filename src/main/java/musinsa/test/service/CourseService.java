@@ -19,16 +19,23 @@ public class CourseService {
     private final CourseRepository courseRepository;
 
     public Page<CourseResponse> getCourses(Pageable pageable) {
-        return courseRepository.findAllWithDetails(pageable).map(CourseResponse::from);
+        return courseRepository.findAllWithDetails(pageable).map(this::toResponse);
     }
 
     public Page<CourseResponse> getCoursesByDepartment(Long departmentId, Pageable pageable) {
-        return courseRepository.findByDepartmentIdWithDetails(departmentId, pageable).map(CourseResponse::from);
+        return courseRepository.findByDepartmentIdWithDetails(departmentId, pageable).map(this::toResponse);
     }
 
     public CourseResponse getCourse(Long id) {
-        Course course = courseRepository.findByIdWithDetails(id)
+        return toResponse(loadCourse(id));
+    }
+
+    private Course loadCourse(Long id) {
+        return courseRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.COURSE_NOT_FOUND));
+    }
+
+    private CourseResponse toResponse(Course course) {
         return CourseResponse.from(course);
     }
 }
