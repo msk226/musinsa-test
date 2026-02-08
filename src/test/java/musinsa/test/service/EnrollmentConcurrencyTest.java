@@ -192,4 +192,117 @@ class EnrollmentConcurrencyTest {
         Course result = courseRepository.findById(courseId).orElseThrow();
         assertThat(result.getEnrolled()).isEqualTo(1);
     }
+
+    @Test
+    @DisplayName("같은 학생이 시간 충돌 강좌 2개를 동시에 신청 시 1개만 성공")
+    void concurrentEnrollment_sameStudent_scheduleConflict() throws InterruptedException {
+        // 같은 시간대(월 1-3교시) 강좌 2개
+        Course course1 = new Course("강좌A", 3, 30, department, professor);
+        course1.addSchedule(DayOfWeek.MON, 1);
+        course1.addSchedule(DayOfWeek.MON, 2);
+        course1.addSchedule(DayOfWeek.MON, 3);
+        course1 = courseRepository.save(course1);
+
+        Course course2 = new Course("강좌B", 3, 30, department, professor);
+        course2.addSchedule(DayOfWeek.MON, 2);
+        course2.addSchedule(DayOfWeek.MON, 3);
+        course2.addSchedule(DayOfWeek.MON, 4);
+        course2 = courseRepository.save(course2);
+
+        Student student = studentRepository.save(new Student("충돌학생", "CONFLICT01", department));
+        final Long studentId = student.getId();
+        final Long courseId1 = course1.getId();
+        final Long courseId2 = course2.getId();
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicInteger successCount = new AtomicInteger(0);
+
+        executor.submit(() -> {
+            try {
+                latch.await();
+                enrollmentService.enroll(new EnrollmentRequest(studentId, courseId1));
+                successCount.incrementAndGet();
+            } catch (Exception ignored) {}
+        });
+        executor.submit(() -> {
+            try {
+                latch.await();
+                enrollmentService.enroll(new EnrollmentRequest(studentId, courseId2));
+                successCount.incrementAndGet();
+            } catch (Exception ignored) {}
+        });
+
+        latch.countDown();
+        executor.shutdown();
+        executor.awaitTermination(10, TimeUnit.SECONDS);
+
+        // Student 락에 의해 직렬화되므로, 시간 충돌로 1개만 성공
+        assertThat(successCount.get()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("같은 학생이 학점 합계 18 초과하는 강좌 2개를 동시에 신청 시 1개만 성공")
+    void concurrentEnrollment_sameStudent_creditExceeded() throws InterruptedException {
+        // 각 15학점 강좌 (둘 다 성공하면 30학점 → 18 초과)
+        // 충돌 안 하도록 서로 다른 시간대
+        Course course1 = new Course("고학점A", 3, 30, department, professor);
+        course1.addSchedule(DayOfWeek.MON, 1);
+        course1.addSchedule(DayOfWeek.MON, 2);
+        course1.addSchedule(DayOfWeek.MON, 3);
+        course1 = courseRepository.save(course1);
+
+        Course course2 = new Course("고학점B", 3, 30, department, professor);
+        course2.addSchedule(DayOfWeek.TUE, 1);
+        course2.addSchedule(DayOfWeek.TUE, 2);
+        course2.addSchedule(DayOfWeek.TUE, 3);
+        course2 = courseRepository.save(course2);
+
+        // 학생에게 미리 15학점 채움 (3학점 × 5강좌, 시간 충돌 안 되게)
+        Student student = studentRepository.save(new Student("학점학생", "CREDIT01", department));
+        DayOfWeek[] days = {DayOfWeek.WED, DayOfWeek.THU, DayOfWeek.FRI, DayOfWeek.MON, DayOfWeek.TUE};
+        int[][] periods = {{1,2,3}, {1,2,3}, {1,2,3}, {4,5,6}, {4,5,6}};
+        for (int i = 0; i < 5; i++) {
+            Course filler = new Course("채움" + i, 3, 30, department, professor);
+            for (int p : periods[i]) {
+                filler.addSchedule(days[i], p);
+            }
+            filler = courseRepository.save(filler);
+            enrollmentService.enroll(new EnrollmentRequest(student.getId(), filler.getId()));
+        }
+        // 현재 15학점. 3학점 2개 동시 신청 → 하나만 성공해야 (15+3=18 OK, 15+3+3=21 초과)
+
+        final Long studentId = student.getId();
+        final Long courseId1 = course1.getId();
+        final Long courseId2 = course2.getId();
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicInteger successCount = new AtomicInteger(0);
+
+        executor.submit(() -> {
+            try {
+                latch.await();
+                enrollmentService.enroll(new EnrollmentRequest(studentId, courseId1));
+                successCount.incrementAndGet();
+            } catch (Exception ignored) {}
+        });
+        executor.submit(() -> {
+            try {
+                latch.await();
+                enrollmentService.enroll(new EnrollmentRequest(studentId, courseId2));
+                successCount.incrementAndGet();
+            } catch (Exception ignored) {}
+        });
+
+        latch.countDown();
+        executor.shutdown();
+        executor.awaitTermination(10, TimeUnit.SECONDS);
+
+        // Student 락에 의해 직렬화, 18학점까지만 허용이므로 1개만 성공
+        assertThat(successCount.get()).isEqualTo(1);
+
+        int totalCredits = enrollmentRepository.sumCreditsByStudentId(studentId);
+        assertThat(totalCredits).isEqualTo(18);
+    }
 }
