@@ -241,6 +241,9 @@ GET /api/courses?departmentId=1&page=0&size=10
 }
 ```
 
+**비고**
+- 존재하지 않는 `departmentId`를 요청하면 `content`가 비어 있는 페이지가 반환됩니다.
+
 ### `GET /api/courses/{id}`
 
 강좌 상세 조회

@@ -40,18 +40,26 @@ class CourseScheduleTest {
     }
 
     @Test
-    @DisplayName("시간 문자열 반환")
-    void getTimeString() {
-        CourseSchedule s = new CourseSchedule(course1, DayOfWeek.MON, 1);
+    @DisplayName("요일별 연속 교시가 문자열로 합쳐짐")
+    void toScheduleStrings_mergesByDay() {
+        Course course = new Course("테스트", 3, 30, dept, prof);
+        course.addSchedule(DayOfWeek.MON, 1);
+        course.addSchedule(DayOfWeek.MON, 2);
+        course.addSchedule(DayOfWeek.MON, 3);
 
-        assertThat(s.getTimeString()).isEqualTo("09:00-09:50");
+        assertThat(CourseSchedule.toScheduleStrings(course.getSchedules()))
+                .containsExactly("월 09:00-11:50");
     }
 
     @Test
-    @DisplayName("9교시 시간 문자열")
-    void getTimeString_period9() {
-        CourseSchedule s = new CourseSchedule(course1, DayOfWeek.FRI, 9);
+    @DisplayName("여러 요일은 각각 별도 문자열로 반환")
+    void toScheduleStrings_multiDay() {
+        Course course = new Course("테스트2", 3, 30, dept, prof);
+        course.addSchedule(DayOfWeek.MON, 1);
+        course.addSchedule(DayOfWeek.MON, 2);
+        course.addSchedule(DayOfWeek.WED, 3);
 
-        assertThat(s.getTimeString()).isEqualTo("17:00-17:50");
+        assertThat(CourseSchedule.toScheduleStrings(course.getSchedules()))
+                .containsExactlyInAnyOrder("월 09:00-10:50", "수 11:00-11:50");
     }
 }

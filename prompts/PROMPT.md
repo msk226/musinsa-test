@@ -643,4 +643,30 @@ Codex:
   원하면 docs/API.md에 바로 반영할게.
 ```
 
+User: ```컨트롤러 레벨에서 동시성 테스트 추가해줘. 그리고 GET /api/courses?departmentId에 대해 없는 학과 ID 케이스가 정의되어 있지 않은 것 같아. ```
 
+Codex: 
+```aiignore
+• 요청한 반영 완료했고 테스트까지 다시 실행했어.
+
+  반영 내용
+
+  1. 불필요한 메서드 제거
+      - CourseSchedule.getTimeString() 삭제
+  2. 컨트롤러 레벨 동시성(중복 신청 409) 테스트 추가
+      - 동시 요청 시 201 1회 + 409 나머지 확인
+      - 멀티스레드 환경에서 @Transactional로 인한 미커밋 문제 해결 위해 EnrollmentControllerTest에서 @Transactional 제거 + @AfterEach 정리 로직 추가
+  3. GET /api/courses?departmentId 없는 학과 ID 케이스 문서 반영
+      - 빈 페이지 반환 명시
+
+  수정 파일
+
+  - src/main/java/musinsa/test/domain/CourseSchedule.java
+  - src/test/java/musinsa/test/controller/EnrollmentControllerTest.java
+  - src/test/java/musinsa/test/domain/CourseScheduleTest.java
+  - docs/API.md
+
+  테스트 실행 결과
+
+  - ./gradlew test → BUILD SUCCESSFUL
+```

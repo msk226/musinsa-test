@@ -14,7 +14,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
+import org.junit.jupiter.api.AfterEach;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -22,7 +31,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Transactional
 class EnrollmentControllerTest {
 
     @Autowired private MockMvc mockMvc;
@@ -31,6 +39,7 @@ class EnrollmentControllerTest {
     @Autowired private ProfessorRepository professorRepository;
     @Autowired private CourseRepository courseRepository;
     @Autowired private StudentRepository studentRepository;
+    @Autowired private EnrollmentRepository enrollmentRepository;
 
     private Student student;
     private Course course;
@@ -47,6 +56,15 @@ class EnrollmentControllerTest {
         course = courseRepository.save(course);
     }
 
+    @AfterEach
+    void tearDown() {
+        enrollmentRepository.deleteAll();
+        courseRepository.deleteAll();
+        studentRepository.deleteAll();
+        professorRepository.deleteAll();
+        departmentRepository.deleteAll();
+    }
+
     @Test
     @DisplayName("POST /api/enrollments → 201 Created")
     void enroll_success() throws Exception {
@@ -59,6 +77,47 @@ class EnrollmentControllerTest {
                 .andExpect(jsonPath("$.studentId").value(student.getId()))
                 .andExpect(jsonPath("$.courseId").value(course.getId()))
                 .andExpect(jsonPath("$.courseName").value("자료구조"));
+    }
+
+    @Test
+    @DisplayName("POST /api/enrollments 동시 요청 → 중복 신청은 409 1회만 성공")
+    void enroll_concurrentDuplicate_returns409() throws Exception {
+        EnrollmentRequest request = new EnrollmentRequest(student.getId(), course.getId());
+        String body = objectMapper.writeValueAsString(request);
+
+        int threadCount = 10;
+        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+        CountDownLatch latch = new CountDownLatch(1);
+        Queue<Integer> statuses = new ConcurrentLinkedQueue<>();
+
+        for (int i = 0; i < threadCount; i++) {
+            executor.submit(() -> {
+                try {
+                    latch.await();
+                    int status = mockMvc.perform(post("/api/enrollments")
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(body))
+                            .andReturn().getResponse().getStatus();
+                    statuses.add(status);
+                } catch (Exception e) {
+                    statuses.add(500);
+                }
+            });
+        }
+
+        latch.countDown();
+        executor.shutdown();
+        executor.awaitTermination(10, TimeUnit.SECONDS);
+
+        org.assertj.core.api.Assertions.assertThat(statuses).hasSize(threadCount);
+
+        long created = statuses.stream().filter(s -> s == 201).count();
+        long conflicts = statuses.stream().filter(s -> s == 409).count();
+        long serverErrors = statuses.stream().filter(s -> s >= 500).count();
+
+        org.assertj.core.api.Assertions.assertThat(created).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(conflicts).isEqualTo(threadCount - 1);
+        org.assertj.core.api.Assertions.assertThat(serverErrors).isZero();
     }
 
     @Test

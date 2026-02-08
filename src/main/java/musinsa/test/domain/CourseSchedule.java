@@ -1,6 +1,7 @@
 package musinsa.test.domain;
 
 import jakarta.persistence.*;
+import java.util.Comparator;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -36,14 +37,6 @@ public class CourseSchedule {
     }
 
     /**
-     * 시간 형식 반환 (예: "09:00-09:50")
-     */
-    public String getTimeString() {
-        int startHour = 8 + period;
-        return String.format("%02d:00-%02d:50", startHour, startHour);
-    }
-
-    /**
      * 스케줄 목록을 요일별로 묶어 "요일 HH:MM-HH:MM" 문자열로 변환한다.
      */
     public static List<String> toScheduleStrings(List<CourseSchedule> schedules) {
@@ -53,7 +46,7 @@ public class CourseSchedule {
                 .map(entry -> {
                     String day = entry.getKey().getKorean();
                     List<CourseSchedule> slots = entry.getValue();
-                    slots.sort((a, b) -> Integer.compare(a.getPeriod(), b.getPeriod()));
+                    slots.sort(Comparator.comparingInt(CourseSchedule::getPeriod));
                     int startPeriod = slots.getFirst().getPeriod();
                     int endPeriod = slots.getLast().getPeriod();
                     int startHour = 8 + startPeriod;
