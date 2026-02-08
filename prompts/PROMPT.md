@@ -589,3 +589,23 @@ Codex:
   - 서비스가 흐름을 “Tell” 하도록 메서드 구성 정리
   - 공통 응답 변환 메서드(toResponse) 도입
 ```
+
+User: ```  Paging을 요구하는 API 호출 시, Pageable 객체를 바로 입력 받는 것 같은데 이렇게 구현을 노출시키기 보다는 page와 size만 입력 받는 방식으로 구현했으면 좋겠어. 어떤 정렬 조건이 추가적으로 필요할지 모르기 때문
+에 이 부분은 확장에 유리하게 가져갈 수 있는 구조로 가져가는게 어떨까 싶은데, 어때?```
+
+Codex: 
+```aiignore
+• 좋은 방향이야. Pageable을 그대로 노출하면 정렬까지 열리거나 내부 구현이 드러나서, 지금처럼 page/size만 받도록 제한하고 이후 sort 등을 명시적으로 추가하는 게 확장에 유리해. 제안대로 적용해뒀어.
+
+  적용 내용
+
+  - Pageable 파라미터 제거
+  - page/size를 @RequestParam으로 직접 받음
+  - 내부에서 PageRequest.of(page, size) 생성
+
+  수정 파일
+
+  - src/main/java/musinsa/test/controller/StudentController.java
+  - src/main/java/musinsa/test/controller/CourseController.java
+  - src/main/java/musinsa/test/controller/ProfessorController.java
+```
