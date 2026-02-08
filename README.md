@@ -64,10 +64,11 @@ H2 콘솔 접속 시: JDBC URL = `jdbc:h2:mem:coursedb`, Username = `sa`, Passwo
 ## API 문서
 
 상세 API 명세는 [docs/API.md](docs/API.md)를 참조하세요.
+목록 조회 API는 `page`, `size` 쿼리 파라미터를 사용합니다.
 
 ## 주요 설계 결정
 
-- **동시성 제어**: 비관적 락 (`SELECT FOR UPDATE`)으로 정원 초과 방지
+- **동시성 제어**: 학생 → 강좌 순서의 비관적 락(`SELECT FOR UPDATE`)으로 정원 초과 및 동일 학생 동시 요청 직렬화
 - **인증**: 미구현 (학생 ID를 요청 파라미터로 전달)
 - **시간표**: 교시 기반 (1~9교시, 월~금)
 
