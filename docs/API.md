@@ -24,6 +24,7 @@ http://localhost:8080
 
 | HTTP 상태 | 에러 코드 | 설명 |
 |-----------|-----------|------|
+| 400 | INVALID_REQUEST | 잘못된 요청 (현재 미사용) |
 | 400 | VALIDATION_ERROR | 입력값 유효성 검증 실패 |
 | 404 | STUDENT_NOT_FOUND | 학생을 찾을 수 없음 |
 | 404 | COURSE_NOT_FOUND | 강좌를 찾을 수 없음 |
@@ -50,6 +51,8 @@ http://localhost:8080
   "last": false
 }
 ```
+
+참고: 실제 응답에는 `number`, `size`, `sort`, `offset`, `paged` 등 Spring `Page` 기본 필드들이 추가로 포함될 수 있습니다.
 
 페이징 파라미터:
 - `page` (기본값: 0): 페이지 번호 (0부터 시작)
