@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EnrollmentService {
 
-    private static final int MAX_CREDITS = 18;
+    private static final int DEFAULT_MAX_CREDITS = 18;
 
     private final EnrollmentRepository enrollmentRepository;
     private final CourseRepository courseRepository;
@@ -46,11 +46,12 @@ public class EnrollmentService {
         }
 
         // 5. 학점 제한 확인
+        int maxCredits = getMaxCredits(student);
         int currentCredits = enrollmentRepository.sumCreditsByStudentId(student.getId());
-        if (currentCredits + course.getCredits() > MAX_CREDITS) {
+        if (currentCredits + course.getCredits() > maxCredits) {
             throw new BusinessException(ErrorCode.CREDIT_LIMIT_EXCEEDED,
                     String.format("현재 %d학점 수강 중이며, %d학점 강좌 신청 시 최대 %d학점을 초과합니다.",
-                            currentCredits, course.getCredits(), MAX_CREDITS));
+                            currentCredits, course.getCredits(), maxCredits));
         }
 
         // 6. 시간 충돌 확인
@@ -152,5 +153,14 @@ public class EnrollmentService {
                 }
             }
         }
+    }
+
+    /**
+     * 학생의 최대 수강 가능 학점을 반환한다.
+     * 현재는 모든 학생에게 동일한 상한(18학점)을 적용한다.
+     * 향후 학생 상태(졸업예정, 성적우수 등)에 따라 분기가 필요할 때 이 메서드만 수정하면 된다.
+     */
+    private int getMaxCredits(Student student) {
+        return DEFAULT_MAX_CREDITS;
     }
 }
