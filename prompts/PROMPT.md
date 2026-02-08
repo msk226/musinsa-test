@@ -670,3 +670,23 @@ Codex:
 
   - ./gradlew test → BUILD SUCCESSFUL
 ```
+User: ```처리되지 않는 500 에러도 우리 에러 포맷으로 응답하는건 어때??```
+
+Codex: 
+```aiignore
+• 좋아. 현재는 처리되지 않은 예외가 기본 500 포맷으로 나갈 수 있어.
+  이를 전부 ErrorResponse로 통일하면 테스트/문서 일관성이 좋아지고, 클라이언트도 처리하기 쉬워져.
+
+  다만 부작용도 있어:
+
+  - 예외가 숨겨져 디버깅 정보가 줄어듦(로그로 보완 가능)
+  - 원인별 세부 구분이 사라짐(필요하면 error를 INTERNAL_SERVER_ERROR로 고정)
+
+  원하면 다음처럼 처리할게:
+
+  - GlobalExceptionHandler에 @ExceptionHandler(Exception.class) 추가
+  - ErrorResponse(error="INTERNAL_SERVER_ERROR", message="서버 오류입니다.") 반환
+  - 로그에 실제 스택트레이스 남김
+
+  진행할까?
+```

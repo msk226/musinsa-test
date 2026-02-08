@@ -7,11 +7,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.LocalDateTime;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ErrorResponse> handleBusinessException(BusinessException e) {
@@ -46,7 +50,7 @@ public class GlobalExceptionHandler {
                             .error("DUPLICATE_ENROLLMENT")
                             .message("이미 수강신청한 강좌입니다.")
                             .timestamp(LocalDateTime.now().toString())
-                            .build());
+                        .build());
         }
 
         throw new RuntimeException(e);
@@ -59,5 +63,16 @@ public class GlobalExceptionHandler {
         }
         String message = root.getMessage();
         return message != null && message.contains("uk_enrollment_student_course");
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnhandledException(Exception e) {
+        log.error("Unhandled exception", e);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ErrorResponse.builder()
+                        .error("INTERNAL_SERVER_ERROR")
+                        .message("서버 오류입니다.")
+                        .timestamp(LocalDateTime.now().toString())
+                        .build());
     }
 }

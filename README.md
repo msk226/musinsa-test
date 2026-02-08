@@ -70,6 +70,6 @@ H2 콘솔 접속 시: JDBC URL = `jdbc:h2:mem:coursedb`, Username = `sa`, Passwo
 
 - **동시성 제어**: 학생 → 강좌 순서의 비관적 락(`SELECT FOR UPDATE`)으로 정원 초과 및 동일 학생 동시 요청 직렬화
 - **인증**: 미구현 (학생 ID를 요청 파라미터로 전달)
-- **시간표**: 교시 기반 (1~9교시, 월~금)
+- **시간표**: 교시 기반 (`1 ~ 9교시, 월 ~ 금`)
 
 상세 요구사항 분석 및 설계 결정은 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)를 참조하세요.
