@@ -46,11 +46,25 @@ class CourseControllerTest {
         mockMvc.perform(get("/api/courses"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].name").value("자료구조"))
                 .andExpect(jsonPath("$.content[0].credits").value(3))
                 .andExpect(jsonPath("$.content[0].capacity").value(30))
                 .andExpect(jsonPath("$.content[0].enrolled").value(0))
                 .andExpect(jsonPath("$.content[0].schedule").isArray());
+    }
+
+    @Test
+    @DisplayName("GET /api/courses → 다중 시간표 슬롯이어도 totalElements는 강좌 수")
+    void getCourses_totalElementsCountsCoursesNotScheduleSlots() throws Exception {
+        Long courseId = courseRepository.findAll().getFirst().getId();
+        Course course = courseRepository.findById(courseId).orElseThrow();
+        course.addSchedule(DayOfWeek.MON, 2);
+        course.addSchedule(DayOfWeek.MON, 3);
+
+        mockMvc.perform(get("/api/courses"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 
     @Test

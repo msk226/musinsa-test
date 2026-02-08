@@ -57,6 +57,27 @@ class CourseServiceTest {
     }
 
     @Test
+    @DisplayName("여러 시간표 슬롯을 가진 강좌도 totalElements는 강좌 수 기준으로 계산")
+    void getCourses_totalElementsCountsCoursesNotScheduleSlots() {
+        Course c1 = new Course("자료구조", 3, 30, dept1, professor);
+        c1.addSchedule(DayOfWeek.MON, 1);
+        c1.addSchedule(DayOfWeek.MON, 2);
+        c1.addSchedule(DayOfWeek.MON, 3);
+
+        Course c2 = new Course("알고리즘", 3, 30, dept1, professor);
+        c2.addSchedule(DayOfWeek.TUE, 1);
+        c2.addSchedule(DayOfWeek.TUE, 2);
+        c2.addSchedule(DayOfWeek.TUE, 3);
+
+        courseRepository.save(c1);
+        courseRepository.save(c2);
+
+        Page<CourseResponse> result = courseService.getCourses(PageRequest.of(0, 10));
+
+        assertThat(result.getTotalElements()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("학과별 강좌 목록 조회")
     void getCoursesByDepartment() {
         Professor prof2 = professorRepository.save(new Professor("이교수", dept2));

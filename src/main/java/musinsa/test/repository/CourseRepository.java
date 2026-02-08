@@ -13,13 +13,19 @@ import java.util.Optional;
 
 public interface CourseRepository extends JpaRepository<Course, Long> {
 
-    @Query("SELECT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules")
+    @Query(
+            value = "SELECT DISTINCT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules",
+            countQuery = "SELECT COUNT(c) FROM Course c"
+    )
     Page<Course> findAllWithDetails(Pageable pageable);
 
-    @Query("SELECT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules WHERE c.department.id = :departmentId")
+    @Query(
+            value = "SELECT DISTINCT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules WHERE c.department.id = :departmentId",
+            countQuery = "SELECT COUNT(c) FROM Course c WHERE c.department.id = :departmentId"
+    )
     Page<Course> findByDepartmentIdWithDetails(@Param("departmentId") Long departmentId, Pageable pageable);
 
-    @Query("SELECT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules WHERE c.id = :id")
+    @Query("SELECT DISTINCT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules WHERE c.id = :id")
     Optional<Course> findByIdWithDetails(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
