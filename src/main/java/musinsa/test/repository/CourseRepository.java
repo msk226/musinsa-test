@@ -13,7 +13,14 @@ import java.util.Optional;
 
 public interface CourseRepository extends JpaRepository<Course, Long> {
 
-    Page<Course> findByDepartmentId(Long departmentId, Pageable pageable);
+    @Query("SELECT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules")
+    Page<Course> findAllWithDetails(Pageable pageable);
+
+    @Query("SELECT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules WHERE c.department.id = :departmentId")
+    Page<Course> findByDepartmentIdWithDetails(@Param("departmentId") Long departmentId, Pageable pageable);
+
+    @Query("SELECT c FROM Course c JOIN FETCH c.professor JOIN FETCH c.department LEFT JOIN FETCH c.schedules WHERE c.id = :id")
+    Optional<Course> findByIdWithDetails(@Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Course c WHERE c.id = :id")
