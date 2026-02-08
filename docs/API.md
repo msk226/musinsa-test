@@ -55,6 +55,12 @@ http://localhost:8080
 ```
 
 참고: 실제 응답에는 `number`, `size`, `sort`, `offset`, `paged` 등 Spring `Page` 기본 필드들이 추가로 포함될 수 있습니다.
+테스트 시에는 최소한 아래 필드가 존재함을 기준으로 검증할 수 있습니다:
+- `content`
+- `totalElements`
+- `totalPages`
+- `number`
+- `size`
 
 페이징 파라미터:
 - `page` (기본값: 0): 페이지 번호 (0부터 시작)
@@ -355,6 +361,10 @@ Content-Type: application/json
 | 18학점 초과 | 409 | CREDIT_LIMIT_EXCEEDED | "현재 15학점 수강 중이며, 4학점 강좌 신청 시 최대 18학점을 초과합니다." |
 | 시간표 충돌 | 409 | SCHEDULE_CONFLICT | "'자료구조' 강좌와 월 2교시가 충돌합니다." |
 
+**에러 우선순위(경합 시)**
+- 정원 초과(COURSE_FULL) 확인 후 중복/학점/시간표 충돌을 검사합니다.
+- 중복 신청은 최종 등록 시 유니크 제약으로도 방지됩니다.
+
 ### `DELETE /api/enrollments/{enrollmentId}?studentId={studentId}`
 
 수강취소
@@ -412,3 +422,7 @@ HTTP/1.1 204 No Content
 | 7 | 15:00-15:50 |
 | 8 | 16:00-16:50 |
 | 9 | 17:00-17:50 |
+
+**시간표 문자열 생성 규칙**
+- 같은 요일에 연속된 교시들은 하나의 문자열로 합쳐서 반환됩니다.
+- 요일이 다르면 각각 별도의 문자열로 반환됩니다.
