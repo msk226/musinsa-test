@@ -3,6 +3,12 @@ package musinsa.test.controller;
 import lombok.RequiredArgsConstructor;
 import musinsa.test.dto.response.CourseResponse;
 import musinsa.test.service.CourseService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -12,14 +18,19 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/courses")
 @RequiredArgsConstructor
+@Tag(name = "강의", description = "강의 조회 API")
 public class CourseController {
 
     private final CourseService courseService;
 
     @GetMapping
+    @Operation(summary = "강의 목록 조회", description = "강의 목록을 조회합니다. 학과 ID로 필터링할 수 있습니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "성공")
+    })
     public ResponseEntity<Page<CourseResponse>> getCourses(
-            @RequestParam(required = false) Long departmentId,
-            @PageableDefault(size = 20) Pageable pageable) {
+            @Parameter(description = "학과 ID", example = "10") @RequestParam(required = false) Long departmentId,
+            @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
         Page<CourseResponse> courses;
         if (departmentId != null) {
             courses = courseService.getCoursesByDepartment(departmentId, pageable);
@@ -30,7 +41,13 @@ public class CourseController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<CourseResponse> getCourse(@PathVariable Long id) {
+    @Operation(summary = "강의 단건 조회", description = "강의 ID로 강의 정보를 조회합니다.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "성공"),
+            @ApiResponse(responseCode = "404", description = "강의 없음")
+    })
+    public ResponseEntity<CourseResponse> getCourse(
+            @Parameter(description = "강의 ID", example = "100") @PathVariable Long id) {
         return ResponseEntity.ok(courseService.getCourse(id));
     }
 }

@@ -7,3 +7,13 @@
 80% 이상의 테스트 커버리지를 유지할 수 있게 테스트 코드를 작성해줘.
 
 > 도메인 모델과 리포지토리, 예외 처리는 하나의 커밋으로 묶이기에는 범위가 너무 넓은 것 같아. 분리해서 커밋 해줘.
+
+> 스웨거를 통해 API 문서를 작성하려고 해. 필요한 의존성 추가 해주고, 컨트롤러 클래스에 필요한 명세를 작성해줘. 아래는 예시야. 
+> ```@Tag(name = "헬스 체크", description = "헬스 체크 API") @RestController
+class HealthCheckController {
+@Operation(summary = "헬스 체크", description = "서버 상태를 확인합니다.")
+@GetMapping("/health")
+fun healthCheck(): String {
+return "OK"
+} ```
+}
