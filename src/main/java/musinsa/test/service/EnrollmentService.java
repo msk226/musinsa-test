@@ -27,11 +27,12 @@ public class EnrollmentService {
 
     @Transactional
     public EnrollmentResponse enroll(EnrollmentRequest request) {
-        // 1. 학생 존재 확인
-        Student student = studentRepository.findById(request.getStudentId())
+        // 1. 학생을 비관적 락으로 조회 (동일 학생의 동시 요청 직렬화)
+        Student student = studentRepository.findByIdWithLock(request.getStudentId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.STUDENT_NOT_FOUND));
 
-        // 2. 강좌를 비관적 락으로 조회
+        // 2. 강좌를 비관적 락으로 조회 (정원 초과 방지)
+        // 락 획득 순서: 항상 Student → Course (데드락 방지)
         Course course = courseRepository.findByIdWithLock(request.getCourseId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.COURSE_NOT_FOUND));
 
@@ -67,7 +68,8 @@ public class EnrollmentService {
 
     @Transactional
     public void cancel(Long enrollmentId, Long studentId) {
-        Enrollment enrollment = enrollmentRepository.findByIdAndStudentId(enrollmentId, studentId)
+        // Enrollment을 비관적 락으로 조회 (동일 취소 요청 직렬화)
+        Enrollment enrollment = enrollmentRepository.findByIdAndStudentIdWithLock(enrollmentId, studentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ENROLLMENT_NOT_FOUND));
 
         // 강좌를 비관적 락으로 조회하여 enrolled 감소

@@ -1,7 +1,9 @@
 package musinsa.test.repository;
 
+import jakarta.persistence.LockModeType;
 import musinsa.test.domain.Enrollment;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -21,4 +23,8 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     List<Enrollment> findByStudentIdWithCourse(@Param("studentId") Long studentId);
 
     Optional<Enrollment> findByIdAndStudentId(Long id, Long studentId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM Enrollment e WHERE e.id = :id AND e.student.id = :studentId")
+    Optional<Enrollment> findByIdAndStudentIdWithLock(@Param("id") Long id, @Param("studentId") Long studentId);
 }

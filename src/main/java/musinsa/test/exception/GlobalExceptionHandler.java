@@ -1,6 +1,8 @@
 package musinsa.test.exception;
 
 import musinsa.test.dto.response.ErrorResponse;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -32,6 +34,16 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse.builder()
                         .error("VALIDATION_ERROR")
                         .message(message)
+                        .timestamp(LocalDateTime.now().toString())
+                        .build());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.builder()
+                        .error("DUPLICATE_ENROLLMENT")
+                        .message("이미 수강신청한 강좌입니다.")
                         .timestamp(LocalDateTime.now().toString())
                         .build());
     }
