@@ -80,3 +80,5 @@ H2 콘솔 접속 시: JDBC URL = `jdbc:h2:mem:coursedb`, Username = `sa`, Passwo
 - **시간표**: 교시 기반 (`1 ~ 9교시, 월 ~ 금`)
 
 상세 요구사항 분석 및 설계 결정은 [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)를 참조하세요.
+
+<p align="right">[![방문자 수](https://hits.sh/github.com/msk226/musinsa-test.svg?label=방문자&color=FF6B6B&labelColor=555555&style=flat-square)](https://hits.sh/github.com/msk226/musinsa-test/)</p>
